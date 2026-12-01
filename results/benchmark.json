@@ -1,0 +1,76 @@
+{
+  "chains": [
+    {
+      "before": 1000,
+      "roots": 1,
+      "live": 1000,
+      "freed": 0,
+      "edges": 999,
+      "frontier": 1,
+      "micros": 7.9
+    },
+    {
+      "before": 10000,
+      "roots": 1,
+      "live": 10000,
+      "freed": 0,
+      "edges": 9999,
+      "frontier": 1,
+      "micros": 97.8
+    },
+    {
+      "before": 100000,
+      "roots": 1,
+      "live": 100000,
+      "freed": 0,
+      "edges": 99999,
+      "frontier": 1,
+      "micros": 1468.9
+    }
+  ],
+  "tree": {
+    "dfs": {
+      "before": 4095,
+      "roots": 1,
+      "live": 4095,
+      "freed": 0,
+      "edges": 4094,
+      "frontier": 12,
+      "micros": 36.4
+    },
+    "bfs": {
+      "before": 4095,
+      "roots": 1,
+      "live": 4095,
+      "freed": 0,
+      "edges": 4094,
+      "frontier": 2048,
+      "micros": 49.1
+    }
+  },
+  "thresholds": [
+    {
+      "factor": 2,
+      "peak": 512,
+      "cycles": 101,
+      "micros": 914.7
+    },
+    {
+      "factor": 4,
+      "peak": 1024,
+      "cycles": 35,
+      "micros": 791.6
+    },
+    {
+      "factor": 8,
+      "peak": 2048,
+      "cycles": 16,
+      "micros": 810.4
+    }
+  ],
+  "cycle": {
+    "sharedRetained": 2,
+    "gcRetained": 0,
+    "gcFreed": 2
+  }
+}

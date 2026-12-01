@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101f26" />
+    <title>Heaplab · C++ collector</title>
+    <link rel="stylesheet" href="/lab.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span
+        >Heaplab
+      </div>
+      <nav aria-label="Workspace">
+        <button data-tab="explorer" class="active">Heap explorer</button
+        ><button data-tab="experiments">Experiments</button
+        ><button data-tab="guide">Field guide</button>
+      </nav>
+      <span class="runtime">C++14 runtime</span>
+    </header>
+    <main>
+      <section id="explorer" class="page">
+        <div class="pagehead">
+          <div>
+            <div class="kicker">ALGORITHM LABORATORY</div>
+            <h1>Heap explorer</h1>
+            <p>
+              Follow each reference, then watch the collector reclaim
+              unreachable objects.
+            </p>
+          </div>
+          <div class="scenario">
+            <label for="preset">Heap scenario</label
+            ><select id="preset"></select>
+          </div>
+        </div>
+        <div class="workbench">
+          <article class="panel graphpanel">
+            <div class="panelhead">
+              <div class="heading">
+                <span class="tinygraph" aria-hidden="true">⌘</span>
+                <h2>Object graph</h2>
+              </div>
+              <div id="phase" class="phase">Ready</div>
+            </div>
+            <div class="canvas">
+              <svg
+                id="graph"
+                role="group"
+                aria-label="Interactive directed heap graph"
+                viewBox="0 0 780 340"
+              ></svg>
+            </div>
+            <div class="legend">
+              <span><i class="key idle"></i>Allocated</span
+              ><span><i class="key marked"></i>Marked</span
+              ><span><i class="key freed"></i>Reclaimed</span
+              ><span class="rootkey">⚑ &nbsp;Root</span>
+            </div>
+            <div class="worklist">
+              <b id="worklabel">DFS stack</b><span id="pending">Empty</span>
+            </div>
+            <div class="transport">
+              <div class="buttons">
+                <button id="run" class="primary">
+                  ▶ &nbsp; Run collection</button
+                ><button id="step">Step</button
+                ><button id="reset">Reset replay</button>
+              </div>
+              <label
+                >Traversal
+                <select id="order">
+                  <option value="dfs">DFS</option>
+                  <option value="bfs">BFS</option>
+                </select></label
+              >
+            </div>
+            <div class="timeline">
+              <div>
+                <span id="narration" aria-live="polite">Preparing graph…</span
+                ><b id="position">0 / 0</b>
+              </div>
+              <progress
+                id="progress"
+                max="1"
+                value="0"
+                aria-label="Collection progress"
+              ></progress>
+            </div>
+          </article>
+          <aside class="panel inspector">
+            <div class="panelhead">
+              <h2>Object inspector</h2>
+              <span class="crosshair" aria-hidden="true">⌖</span>
+            </div>
+            <div class="inspectbody">
+              <div class="kicker">SELECTED OBJECT</div>
+              <h3 id="objname"></h3>
+              <div id="objid" class="mono"></div>
+              <div class="fieldrow">
+                <label for="root">External root</label
+                ><input id="root" type="checkbox" role="switch" />
+              </div>
+              <div class="subheading">Outgoing references</div>
+              <div id="outgoing"></div>
+              <div class="linkrow">
+                <select id="target" aria-label="Reference target"></select
+                ><button id="link">Link</button>
+              </div>
+              <p class="hint">
+                Select an object in the graph to edit its roots and references.
+              </p>
+              <div class="editorbuttons">
+                <button id="add">+ Add object</button
+                ><button id="restore">Restore scenario</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+        <div class="sectionline">
+          <h2>Collection metrics</h2>
+          <span>Current replay</span>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <details class="panel log">
+          <summary>Trace log <span id="logcount"></span></summary>
+          <ol id="eventlog"></ol>
+        </details>
+      </section>
+      <section id="experiments" class="page" hidden>
+        <div class="pagehead">
+          <div>
+            <div class="kicker">DESIGN &amp; ANALYSIS</div>
+            <h1>Experiments</h1>
+            <p>Measure the native collector on repeatable workloads.</p>
+          </div>
+          <button id="bench" class="primary">▶ &nbsp; Run experiments</button>
+        </div>
+        <div id="benchstatus" class="benchstatus" role="status">
+          Run the suite to measure this computer.
+        </div>
+        <div id="benchresults" class="benchgrid"></div>
+      </section>
+      <section id="guide" class="page" hidden>
+        <div class="pagehead">
+          <div>
+            <div class="kicker">DESIGN &amp; ANALYSIS</div>
+            <h1>Field guide</h1>
+            <p>A short walkthrough for the classroom demonstration.</p>
+          </div>
+        </div>
+        <div class="benchgrid">
+          <article class="panel note">
+            <h2>Try the detached cycle</h2>
+            <p>
+              In the default heap, Session is an external root. Follow its
+              arrows and predict which objects survive. Draft and Undo point to
+              each other. Can you reach either from Session?
+            </p>
+            <p>
+              Run the collection. Select Draft, turn on its external root, and
+              run again. Both members of the cycle now survive. Each replay
+              starts from the graph you configured.
+            </p>
+          </article>
+          <article class="panel note">
+            <h2>Why the algorithm works</h2>
+            <p>
+              Seed the worklist with roots. Mark an object when it first enters
+              the worklist. Each visited object reports its outgoing fields.
+              When the worklist empties, sweep the allocation list and destroy
+              every unmarked object.
+            </p>
+            <p>
+              Every mark has a path from a root. By induction on path length,
+              every reachable object receives a mark. Mark-on-discovery lets
+              cycles terminate.
+            </p>
+          </article>
+          <article class="panel note">
+            <h2>Time and space</h2>
+            <p>
+              One collection costs O(R + N + E<sub>L</sub>) for R root handles,
+              N allocated objects and E<sub>L</sub> outgoing fields scanned on
+              live objects. This assumes constant work per reported field and
+              constant-time destructors.
+            </p>
+            <p>
+              The worklist uses O(L) auxiliary slots for L live objects. DFS
+              uses a stack and BFS uses a queue. Compare their maximum occupancy
+              on the same binary tree in Experiments.
+            </p>
+          </article>
+          <article class="panel note">
+            <h2>What gets tracked</h2>
+            <p>
+              Use Heap::make to allocate managed objects, Root for an external
+              reference and Member for a strong field. Every managed type
+              reports its fields through trace(). Explicit roots make the
+              demonstration deterministic.
+            </p>
+            <p>
+              A reachable object may sit idle indefinitely. Unused local
+              variables and functions are source-analysis questions. The
+              collector decides the lifetime of participating heap objects.
+            </p>
+          </article>
+          <article class="panel note">
+            <h2>Existing implementations</h2>
+            <p>
+              Boehm–Demers–Weiser shows how conservative collection works in C
+              and C++. Oilpan provides a production example of traced fields and
+              handle types. Heaplab borrows the distinction between roots and
+              fields for a smaller, single-threaded design.
+            </p>
+            <a
+              href="https://github.com/bdwgc/bdwgc"
+              target="_blank"
+              rel="noreferrer"
+              >BDWGC on GitHub</a
+            >
+            ·
+            <a
+              href="https://github.com/oilpan-gc/cppgc"
+              target="_blank"
+              rel="noreferrer"
+              >Oilpan on GitHub</a
+            >
+          </article>
+          <article class="panel note">
+            <h2>Test a prediction</h2>
+            <p>
+              Choose Shared child and run a single step at a time. The second
+              edge to the same object should leave the worklist size unchanged.
+              Then choose No roots. Marking does no traversal work, while
+              sweeping still checks every allocation.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <strong>Heaplab</strong><span>Precise mark-and-sweep in C++</span>
+    </footer>
+    <script src="/lab.js" defer></script>
+  </body>
+</html>
