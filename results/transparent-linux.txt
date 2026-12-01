@@ -1,0 +1,91 @@
+> plain_code
+Prediction: live list 2 reachable; detached cycle 2 unreachable.
+[report] blocks=4 reachable=2 UNREACHABLE=2
+  [program]  reachable #1 16 B caller=0x6183904a3bc5
+  [program]  reachable #2 16 B caller=0x6183904a3c02
+  [program]  UNREACHABLE #3 16 B caller=0x6183904a3b21
+  [program]  UNREACHABLE #4 16 B caller=0x6183904a3b5a
+  garbage cycle (SCC): #3 #4
+[why_alive] #2: global -> #1 -> #2
+[exit] outstanding allocations only
+  program #3 16 B caller=0x6183904a3b21
+  program #4 16 B caller=0x6183904a3b5a
+  program outstanding=2 bytes=32
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> transparent_lost_cycle
+[report] blocks=2 reachable=0 UNREACHABLE=2
+  [program]  UNREACHABLE #1 8 B caller=0x5763363c1b21
+  [program]  UNREACHABLE #2 8 B caller=0x5763363c1b4c
+  garbage cycle (SCC): #1 #2
+[oracle] lost cycle #1=U/U #2=U/U (expected/observed) MATCH
+[exit] outstanding allocations only
+  program #1 8 B caller=0x5763363c1b21
+  program #2 8 B caller=0x5763363c1b4c
+  program outstanding=2 bytes=16
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> transparent_leaked_chain
+[report] blocks=3 reachable=0 UNREACHABLE=3
+  [program]  UNREACHABLE #1 8 B caller=0x5826cf7c6b21
+  [program]  UNREACHABLE #2 8 B caller=0x5826cf7c6b4c
+  [program]  UNREACHABLE #3 8 B caller=0x5826cf7c6b7b
+[oracle] lost chain #1=U/U #2=U/U #3=U/U (expected/observed) MATCH
+[exit] outstanding allocations only
+  program #1 8 B caller=0x5826cf7c6b21
+  program #2 8 B caller=0x5826cf7c6b4c
+  program #3 8 B caller=0x5826cf7c6b7b
+  program outstanding=3 bytes=24
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> transparent_global_root
+[report] blocks=1 reachable=1 UNREACHABLE=0
+  [program]  reachable #1 16 B /mnt/c/Users/PRATHMESH/OneDrive/Pictures/Documents/ChatGPT/DAA_CPP_GARBAGE_COLLECTION/tests/transparent/global_root.cpp:7
+[why_alive] #1: global -> #1
+[oracle] global interior pointer #1=R/R (expected/observed) MATCH
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> transparent_vector_roots
+[report] blocks=3 reachable=3 UNREACHABLE=0
+  [program]  reachable #1 16 B caller=0x579231506ff4
+  [program]  reachable #2 4 B caller=0x5792314febaa
+  [program]  reachable #3 4 B caller=0x5792314febec
+[oracle] stack vector -> buffer -> two nodes #1=R/R #2=R/R #3=R/R (expected/observed) MATCH
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> transparent_allocation_forms
+Static int and explicitly scoped runtime int belong to startup/runtime.
+[report] blocks=5 reachable=5 UNREACHABLE=0
+  [startup/runtime]  reachable #1 4 B caller=0x63635d9cf0c5
+  [startup/runtime]  reachable #2 4 B caller=0x63635d9cebd5
+  [program]  reachable #3 20 B caller=0x63635d9cec19
+  [program]  reachable #4 24 B caller=0x63635d9d7f7d
+  [program]  reachable #5 151 B caller=0x63635d9d7c7d
+[report] blocks=5 reachable=5 UNREACHABLE=0
+  [startup/runtime]  reachable #1 4 B caller=0x63635d9cf0c5
+  [startup/runtime]  reachable #2 4 B caller=0x63635d9cebd5
+  [program]  reachable #3 20 B caller=0x63635d9cec19
+  [program]  reachable #4 24 B caller=0x63635d9d7f7d
+  [program]  reachable #5 151 B caller=0x63635d9d7c7d
+Allocation forms: PASS
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime #1 4 B caller=0x63635d9cf0c5
+  startup/runtime outstanding=1 bytes=4
+exit=0
+> false_retention
+[report] blocks=1 reachable=1 UNREACHABLE=0
+  [program]  reachable #1 4 B caller=0x5d62c5b5cb21
+Stale integer in global buffer: reachable
+[report] blocks=1 reachable=0 UNREACHABLE=1
+  [program]  UNREACHABLE #1 4 B caller=0x5d62c5b5cb21
+After clearing the buffer: UNREACHABLE
+[exit] outstanding allocations only
+  program #1 4 B caller=0x5d62c5b5cb21
+  program outstanding=1 bytes=4
+  startup/runtime outstanding=0 bytes=0
+exit=0

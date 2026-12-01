@@ -1,0 +1,15 @@
+Test project /mnt/c/Users/PRATHMESH/OneDrive/Pictures/Documents/ChatGPT/DAA_CPP_GARBAGE_COLLECTION/build/cmake-transparent
+    Start 19: transparent_lost_cycle
+1/5 Test #19: transparent_lost_cycle ...........   Passed    0.01 sec
+    Start 20: transparent_leaked_chain
+2/5 Test #20: transparent_leaked_chain .........   Passed    0.01 sec
+    Start 21: transparent_global_root
+3/5 Test #21: transparent_global_root ..........   Passed    0.01 sec
+    Start 22: transparent_vector_roots
+4/5 Test #22: transparent_vector_roots .........   Passed    0.02 sec
+    Start 23: transparent_allocation_forms
+5/5 Test #23: transparent_allocation_forms .....   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.25 sec

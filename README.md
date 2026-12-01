@@ -2,7 +2,77 @@
 
 A console-only C++17 garbage collector and memory-tracing toolkit for a Design and Analysis of Algorithms course. Include one header in a C++ program to manage its participating heap objects. GCLab can explain why an object survives, predict which objects the next collection will destroy, and find unreachable cycles before freeing them.
 
-## Five-minute quick start
+## Transparent mode for ordinary C++
+
+Use [plain_code.cpp](playground/plain_code.cpp) when you want raw `Node*`, ordinary `new` and `delete`, and a diagnostic report. Include `"gclab/transparent.hpp"` in **exactly one .cpp file per executable**. This header defines the process-wide replacement allocation operators. Other translation units can allocate normally. Keep precise and transparent modes in **separate executables**. The precise API below handles typed tracing, collection, finalization and idle tracking.
+
+```powershell
+.\run.bat playground\plain_code.cpp
+.\run.bat playground\false_retention.cpp
+.\test-transparent.bat
+.\test.bat
+```
+
+For your own single-file program, include the header, keep your ordinary classes, and insert `gclab::report();` at the point you want to inspect. Follow it with `gclab::why_alive(p);` to ask about an allocation, including an interior pointer. Continue to use normal ownership and `delete`. The transparent scanner never frees a suspected leak. A caller that needs the classification in code can save `gclab::allocation_id(p)` as an integer and query `gclab::last_status(id)` after the report. This avoids holding an extra pointer for the query.
+
+### Predict the graph before running it
+
+```text
+global live_list -> Node(1) -> Node(2)
+                    Node(3) -> Node(4)
+                       ^          |
+                       +----------+
+```
+
+Only the top row has a program root. After the editing function returns, the bottom pair still points to each other. Predict two reachable blocks, two unreachable blocks, and one strongly connected component. At the end of the program the top pair is explicitly deleted. The bottom pair remains outstanding.
+
+The Windows run reported `blocks=4 reachable=2 UNREACHABLE=2`, `garbage cycle (SCC): #3 #4`, and `[why_alive] #2: global -> #1 -> #2`. Its exit report listed 16 bytes in two outstanding program allocations. The WSL run used 64-bit pointers and listed 32 bytes in those two allocations. Addresses and IDs depend on allocation history. [Windows demo output](results/transparent-windows-demo.txt) · [WSL output](results/transparent-linux.txt)
+
+### How the diagnosis works
+
+* **Record.** Global scalar/array allocation and deletion hooks maintain an ordered map of block bases, sizes, sequential IDs and allocation sites. The bookkeeping uses `malloc`-backed allocators, placement construction and a re-entry guard. Zero-length requests still get a distinct allocation address. The implementation covers throwing, nothrow and sized forms, plus aligned forms when the compiler provides C++17 aligned new.
+* **Find roots.** At an explicit report, capture registers using `setjmp` and scan the active part of the current thread's downward-growing stack. Windows obtains the bounds from `NtCurrentTeb` and `NT_TIB`, and scans the main executable's PE `.data` and `.bss`. Linux uses pthread stack attributes and the main executable's `__data_start` to `_end` range. The snapshot builder's own worklists are outside the root scan. If stack bounds cannot be obtained, the report returns `complete=false`.
+* **Find edges.** Snapshot the ordered map into an address-sorted array. For each aligned pointer-sized word, binary search for its predecessor block and check the bounds. An address inside a block identifies that block. Search includes all allocated payloads because the cycle analysis also needs the edges inside suspected garbage.
+* **Explain.** Seed an explicit BFS queue from every observed root. Record each discovered block's parent for one shortest explanation. `why_alive` queries that saved snapshot, without rescanning the stack after its argument was supplied. Iterative Tarjan search groups unreachable blocks into strongly connected components. Singletons are printed only when they have a self-edge.
+* **Cost.** With N blocks, W words scanned and E candidate edges, snapshot construction costs O(N), scanning costs O(W log(N + 1)), and BFS plus Tarjan costs O(N + E). Diagnostic space is O(N + E). Incremental allocation/deallocation bookkeeping costs O(log(N + 1)) per tracked operation. Precise mode follows fields declared by the programmer and costs O(R + N + E_L) under its documented cleanup assumptions.
+
+### Sites, runtime allocations and shutdown
+
+The platform-specific code uses the documented stack-attribute and executable-image interfaces and the compiler's level-zero return address. [Linux pthread attributes](https://man7.org/linux/man-pages/man3/pthread_getattr_np.3.html) · [Microsoft PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) · [GCC return addresses](https://gcc.gnu.org/onlinedocs/gcc/Return-Address.html)
+
+Ordinary `new` records a caller program counter. In a template or allocator this can identify library code. Use the optional `GCLAB_NEW Node{...}` or `GCLAB_NEW int[4]{}` to record the file and line of a particular expression. The Windows runner uses a debug build and statically links the MinGW C++ runtime. In initial testing, the dynamically linked runtime bypassed the executable's hook for a long string. After static linking, the allocation-forms fixture observed its 151-byte buffer alongside the array and shared control block. Small strings can be stored inline.
+
+The supplied build wraps the CRT's call to `main` with the GNU linker's `--wrap,main`. This lets the tracker group pre-main allocations separately without editing your program. Allocations outside that active phase and calls originating outside the executable go into **startup/runtime**. If you know a library operation is runtime maintenance, surround it with a `gclab::RuntimeScope` to label its allocations explicitly. A return address alone cannot establish ownership inside a statically linked library. The *program* group is a source/phase attribution and an outstanding count is evidence to investigate. The groups have separate totals. Without the wrapper, call `gclab::begin_user_allocations()` at the beginning of main and `gclab::end_user_allocations()` before returning if you need this grouping.
+
+The automatic `atexit` callback lists only blocks still registered at that instant. It does no root scan and releases only the tracker's private records. Static destruction ordering can affect what remains. Abnormal termination, including `_Exit`, can bypass the callback.
+
+### False retention
+
+Try `.\run.bat playground\false_retention.cpp`. The helper allocates an integer, saves its address bits in `old_values[2]`, overwrites the local pointer with `nullptr`, and returns. That global numeric buffer still contains a pointer-shaped word. The first report retains the allocation even though the program has no semantic owner.
+
+To remove **that particular cause**, build with the supplied `-O0 -g -fno-omit-frame-pointer` settings, overwrite retired pointer variables, clear every word of the stale buffer, then take a second snapshot after the helper has returned. The Windows demo printed `Stale integer in global buffer: reachable` and `After clearing the buffer: UNREACHABLE`. These steps address known copies. Optimization level, register spills and leftover stack slots can still change the observed result. Preserve a surprising result when comparing with the oracle.
+
+### Where the scan can miss a reference
+
+This is a single-threaded x86/x86-64 diagnostic for MinGW Windows and GNU-compatible Linux. Encoded or unaligned pointers, other threads' stacks, TLS, roots in other modules, untracked malloc blocks and private allocators can hide paths. Compiler register saving is ABI-specific. A pointer-shaped integer can create a false path or a false cycle. Reading raw object representations, including padding, is platform-dependent. An allocator or DLL that bypasses the replaced global operators is outside coverage. Ordinary reads and writes supply no idle-access signal. Use a compiler with aligned-new support for over-aligned user types; the installed Windows GCC 6.3 lacks that language feature.
+
+### Independent checks
+
+The four fixtures in [tests/transparent](tests/transparent) specify their expected roots and edges using integers. A separate BFS computes the expected set. The comparison records `R/U` per ID as expected/observed and exits with a mismatch if the sets differ. Fixtures cover a lost cycle, a lost chain, a global interior pointer and a stack vector whose backing array points to two nodes. The extra allocation-forms test exercises startup grouping, arrays, a throwing constructor, `make_shared`, a non-inline string and, on a supporting compiler, aligned arrays. [Windows test output](results/transparent-windows-tests.txt)
+
+For the independent leak check, compile the **same** playground with `GCLAB_BASELINE` on Linux. That removes the tracker and the two reporting calls, leaving the allocation graph and deletes intact. Valgrind can then inspect the program without the tracker's address registry acting as a root.
+
+```sh
+g++ -std=c++17 -O0 -g -DGCLAB_BASELINE playground/plain_code.cpp -o plain-baseline
+valgrind --leak-check=full --show-leak-kinds=all ./plain-baseline
+```
+
+Valgrind found 16 bytes definitely lost and 16 indirectly lost, each in one block, at the two allocations in `finish_edit()`. Its leak error is expected for this intentionally leaking program. Valgrind reports at exit; GCLab's reachable/unreachable result comes from the earlier explicit checkpoint. [Full Valgrind output](results/transparent-valgrind.txt)
+
+For the traced Linux build, run `g++ -std=c++17 -O0 -g -fno-omit-frame-pointer -DGCLAB_WRAP_MAIN -Wl,--wrap,main -Iinclude playground/plain_code.cpp -pthread -o plain-traced` and then `./plain-traced`. CMake users can opt in with `-DGCLAB_BUILD_TRANSPARENT=ON` and run the tests with `ctest --test-dir build/cmake -R '^transparent_' --output-on-failure` after building. On Windows, `run.bat` detects the transparent header in the source file passed on the command line.
+
+
+## Five-minute quick start for precise mode
 
 To adapt your own class, start with [Convert my own class to GCLab](playground/convert-my-own-class.md) and its [runnable list template](playground/template_blank.cpp). The [eight self-checking examples and Windows output](results/windows-template-and-examples.txt) cover self-references, deep chains, automatic collection, global roots, weak observers, verification, overlapping cycles and shared children.
 

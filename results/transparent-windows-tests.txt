@@ -1,0 +1,59 @@
+==== lost_cycle ====
+[report] blocks=2 reachable=0 UNREACHABLE=2
+  [program]  UNREACHABLE #1 4 B caller=0040170d
+  [program]  UNREACHABLE #2 4 B caller=00401722
+  garbage cycle (SCC): #1 #2
+[oracle] lost cycle #1=U/U #2=U/U (expected/observed) MATCH
+[exit] outstanding allocations only
+  program #1 4 B caller=0040170d
+  program #2 4 B caller=00401722
+  program outstanding=2 bytes=8
+  startup/runtime outstanding=0 bytes=0
+==== leaked_chain ====
+[report] blocks=3 reachable=0 UNREACHABLE=3
+  [program]  UNREACHABLE #1 4 B caller=0040170d
+  [program]  UNREACHABLE #2 4 B caller=00401722
+  [program]  UNREACHABLE #3 4 B caller=00401739
+[oracle] lost chain #1=U/U #2=U/U #3=U/U (expected/observed) MATCH
+[exit] outstanding allocations only
+  program #1 4 B caller=0040170d
+  program #2 4 B caller=00401722
+  program #3 4 B caller=00401739
+  program outstanding=3 bytes=12
+  startup/runtime outstanding=0 bytes=0
+==== global_root ====
+[report] blocks=1 reachable=1 UNREACHABLE=0
+  [program]  reachable #1 16 B tests\transparent\global_root.cpp:7
+[why_alive] #1: global -> #1
+[oracle] global interior pointer #1=R/R (expected/observed) MATCH
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime outstanding=0 bytes=0
+==== vector_roots ====
+[report] blocks=3 reachable=3 UNREACHABLE=0
+  [program]  reachable #1 8 B caller=0041de8c
+  [program]  reachable #2 4 B caller=0040171f
+  [program]  reachable #3 4 B caller=00401745
+[oracle] stack vector -> buffer -> two nodes #1=R/R #2=R/R #3=R/R (expected/observed) MATCH
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime outstanding=0 bytes=0
+==== allocation_forms ====
+Static int and explicitly scoped runtime int belong to startup/runtime.
+[report] blocks=5 reachable=5 UNREACHABLE=0
+  [startup/runtime]  reachable #1 4 B caller=00401a57
+  [startup/runtime]  reachable #2 4 B caller=004017b5
+  [program]  reachable #3 20 B caller=004017df
+  [program]  reachable #4 16 B caller=0041de9c
+  [program]  reachable #5 151 B caller=0048274d
+[report] blocks=5 reachable=5 UNREACHABLE=0
+  [startup/runtime]  reachable #1 4 B caller=00401a57
+  [startup/runtime]  reachable #2 4 B caller=004017b5
+  [program]  reachable #3 20 B caller=004017df
+  [program]  reachable #4 16 B caller=0041de9c
+  [program]  reachable #5 151 B caller=0048274d
+Allocation forms: PASS
+[exit] outstanding allocations only
+  program outstanding=0 bytes=0
+  startup/runtime #1 4 B caller=00401a57
+  startup/runtime outstanding=1 bytes=4

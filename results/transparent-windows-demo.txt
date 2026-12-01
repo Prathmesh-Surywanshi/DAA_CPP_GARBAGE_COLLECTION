@@ -1,0 +1,27 @@
+> .\run.bat playground\plain_code.cpp
+Prediction: live list 2 reachable; detached cycle 2 unreachable.
+[report] blocks=4 reachable=2 UNREACHABLE=2
+  [program]  reachable #1 8 B caller=0040175e
+  [program]  reachable #2 8 B caller=0040177c
+  [program]  UNREACHABLE #3 8 B caller=0040170d
+  [program]  UNREACHABLE #4 8 B caller=00401729
+  garbage cycle (SCC): #3 #4
+[why_alive] #2: global -> #1 -> #2
+[exit] outstanding allocations only
+  program #3 8 B caller=0040170d
+  program #4 8 B caller=00401729
+  program outstanding=2 bytes=16
+  startup/runtime outstanding=0 bytes=0
+exit=0
+> .\run.bat playground\false_retention.cpp
+[report] blocks=1 reachable=1 UNREACHABLE=0
+  [program]  reachable #1 4 B caller=0040170d
+Stale integer in global buffer: reachable
+[report] blocks=1 reachable=0 UNREACHABLE=1
+  [program]  UNREACHABLE #1 4 B caller=0040170d
+After clearing the buffer: UNREACHABLE
+[exit] outstanding allocations only
+  program #1 4 B caller=0040170d
+  program outstanding=1 bytes=4
+  startup/runtime outstanding=0 bytes=0
+exit=0
