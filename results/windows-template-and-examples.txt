@@ -1,0 +1,42 @@
+> .\run.bat playground\template_blank.cpp
+List: 10 -> 20
+[GC] analyze: 2 objects, 2 reachable, 0 unreachable
+[GC] why_alive Tail#2: root Head#1 -> Tail#2
+Read head after collection: 10
+[GC] idle: reachable, no observed -> access for at least 1 collections
+  IDLE Tail#2  1 collections
+After dropping head: freed=2 live=0
+
+> .\run.bat examples\08_self_reference.cpp
+ACTUAL rooted_live=1 self_cycles=1 unreachable=1 freed=1
+PASS
+
+> .\run.bat examples\09_deep_chain.cpp
+ACTUAL DFS_live=1000000 DFS_peak=1 BFS_live=1000000 BFS_peak=1 freed=1000000
+PASS
+
+> .\run.bat examples\10_auto_trigger_loop.cpp
+ACTUAL automatic_sweeps_before_temp=4,7,10 objects_before_cleanup=2 cleanup_freed=2
+PASS
+
+> .\run.bat examples\11_global_root_leak.cpp
+ACTUAL [GC] why_alive Entry#2: root Cache#1 -> Entry#2
+ACTUAL retained_after_request=2 freed_after_cache_reset=2
+PASS
+
+> .\run.bat examples\12_weak_pointer.cpp
+ACTUAL weak_while_rooted=present weak_before_sweep=present weak_after_sweep=null freed=1
+PASS
+
+> .\run.bat examples\13_missing_trace.cpp
+ACTUAL missing_field_warnings=1 repaired_warnings=0 reachable_after_repair=2
+PASS
+
+> .\run.bat examples\14_overlapping_cycles.cpp
+ACTUAL garbage cycle: A#1, B#2, C#3 (strongly connected group)
+ACTUAL cycle_groups=1 unreachable=3 freed=3
+PASS
+
+> .\run.bat examples\15_diamond_sharing.cpp
+ACTUAL initial_live=4 after_left_cut=3 leaf_present=1 after_right_cut=1 leaf_present=0
+PASS

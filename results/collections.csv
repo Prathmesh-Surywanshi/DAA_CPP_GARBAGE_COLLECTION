@@ -1,0 +1,3 @@
+collection,strategy,live,freed,live_bytes,freed_bytes,pause_us,peak_worklist,next_threshold
+1,DFS,3,2,60,40,0,1,64
+2,DFS,0,3,0,60,0,0,64

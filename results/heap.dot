@@ -1,0 +1,13 @@
+digraph heap {
+  rankdir=LR;
+  n0 [style=filled,fillcolor=palegreen,label="Session#1"];
+  n0 -> n1;
+  n1 [style=filled,fillcolor=palegreen,label="Doc#2"];
+  n1 -> n2;
+  n2 [style=filled,fillcolor=palegreen,label="Cache#3"];
+  n3 [style=filled,fillcolor=lightcoral,label="Draft#4"];
+  n3 -> n4;
+  n4 [style=filled,fillcolor=lightcoral,label="Undo#5"];
+  n4 -> n3;
+  r0 [shape=box,label="root 1"]; r0 -> n0;
+}

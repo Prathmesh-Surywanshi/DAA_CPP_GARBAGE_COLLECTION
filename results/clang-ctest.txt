@@ -1,0 +1,23 @@
+Test project /mnt/c/Users/PRATHMESH/OneDrive/Pictures/Documents/ChatGPT/DAA_CPP_GARBAGE_COLLECTION/build/cmake-clang
+    Start 1: library
+1/9 Test #1: library ..........................   Passed    1.31 sec
+    Start 2: playground_run
+2/9 Test #2: playground_run ...................   Passed    0.02 sec
+    Start 3: example_01_cycle
+3/9 Test #3: example_01_cycle .................   Passed    0.01 sec
+    Start 4: example_02_why_alive
+4/9 Test #4: example_02_why_alive .............   Passed    0.01 sec
+    Start 5: example_03_weak
+5/9 Test #5: example_03_weak ..................   Passed    0.01 sec
+    Start 6: example_04_retention
+6/9 Test #6: example_04_retention .............   Passed    0.01 sec
+    Start 7: example_05_idle
+7/9 Test #7: example_05_idle ..................   Passed    0.01 sec
+    Start 8: example_06_verify
+8/9 Test #8: example_06_verify ................   Passed    0.01 sec
+    Start 9: example_07_exit
+9/9 Test #9: example_07_exit ..................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   1.57 sec

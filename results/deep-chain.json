@@ -1,9 +1,0 @@
-{
-  "before": 1000000,
-  "roots": 1,
-  "live": 1000000,
-  "freed": 0,
-  "edges": 999999,
-  "frontier": 1,
-  "micros": 17093.2
-}

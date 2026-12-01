@@ -1,0 +1,15 @@
+[HEURISTIC] Compiler unused-declaration check for "tools\unused_sample.cpp"
+tools\unused_sample.cpp: In function 'int helper(int)':
+tools\unused_sample.cpp:3:9: warning: unused variable 'unused_local' [-Wunused-variable]
+     int unused_local = 4;
+         ^~~~~~~~~~~~
+tools\unused_sample.cpp:2:23: warning: unused parameter 'parameter' [-Wunused-parameter]
+ static int helper(int parameter) {
+                       ^~~~~~~~~
+tools\unused_sample.cpp: At global scope:
+tools\unused_sample.cpp:2:12: warning: 'int helper(int)' defined but not used [-Wunused-function]
+ static int helper(int parameter) {
+            ^~~~~~
+Compiler warning lines:
+3
+Compiler exit code: 0

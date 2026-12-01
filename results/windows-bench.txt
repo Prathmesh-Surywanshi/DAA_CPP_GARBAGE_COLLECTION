@@ -1,0 +1,24 @@
+workload        mode        objects   worklist   peak_bytes   collects   survivors       time_us
+acyclic pairs   shared_ptr    20000          -            -          0           0       7177.00
+acyclic pairs   GCLab         20000          -            -          1           0      54620.00
+cyclic pairs    shared_ptr    20000          -            -          0       20000       5458.00
+cyclic pairs    GCLab         20000          -            -          1           0      42779.00
+chain           DFS            1000          1            -       2000        1000         58.53
+chain           DFS           10000          1            -        200       10000       1628.64
+chain           DFS          100000          1            -         20      100000       9694.00
+binary tree     DFS            4095         12            -        100        4095        257.10
+binary tree     BFS            4095       2048            -        100        4095        293.10
+threshold       k=2          100256          -         8192        394         256     145025.00
+threshold       k=4          100256          -        16384        133         256     118884.00
+threshold       k=8          100256          -        32768         58         256     147285.00
+
+Threshold plot: y = workload time (us), x = peak managed payload (bytes)
+ 147285.00 |          2                             8
+ 117828.00 |                    4                    
+  88371.00 |                                         
+  58914.00 |                                         
+  29457.00 |                                         
+      0.00 |                                         
+           +-----------------------------------------
+            0                                   32768
+Point labels are the growth factors k.

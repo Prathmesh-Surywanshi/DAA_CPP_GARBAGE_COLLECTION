@@ -1,0 +1,17 @@
+ASan+UBSan tests
+PASS detached/rooted cycle, self-loop, weak observer and dry run
+PASS diamond, shortest path, SCC boundaries, root copy/move and exclusive retention
+PASS two-pass finalization, field verifier and aligned allocation
+PASS threshold, reports, idle tracking and trace exception recovery
+PASS independent BFS oracle: 1000 seeds x DFS/BFS = 2000 exact sets
+PASS 1000000-node chain: DFS/BFS peak 1, 1000000 reclaimed
+ASan+UBSan my_code
+ASan+UBSan 01_cycle
+ASan+UBSan 02_why_alive
+ASan+UBSan 03_weak
+ASan+UBSan 04_retention
+ASan+UBSan 05_idle
+ASan+UBSan 06_verify
+ASan+UBSan 07_exit
+ASan+UBSan benchmarks
+All instrumented programs exited successfully.

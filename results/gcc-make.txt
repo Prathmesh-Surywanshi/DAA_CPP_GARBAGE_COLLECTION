@@ -1,0 +1,8 @@
+g++ -Iinclude -std=c++17 -O2 -Wall -Wextra -Wpedantic tests/tests.cpp -o build/tests
+./build/tests
+PASS detached/rooted cycle, self-loop, weak observer and dry run
+PASS diamond, shortest path, SCC boundaries, root copy/move and exclusive retention
+PASS two-pass finalization, field verifier and aligned allocation
+PASS threshold, reports, idle tracking and trace exception recovery
+PASS independent BFS oracle: 1000 seeds x DFS/BFS = 2000 exact sets
+PASS 1000000-node chain: DFS/BFS peak 1, 1000000 reclaimed

@@ -1,150 +1,180 @@
-# Heaplab
+# GCLab
 
-A Design and Analysis of Algorithms course project that turns C++ heap management into a graph-reachability experiment. You can edit a heap in the browser, predict which objects survive, and step through the exact events produced by the compiled C++ collector.
+A console-only C++17 garbage collector and memory-tracing toolkit for a Design and Analysis of Algorithms course. Include one header in a C++ program to manage its participating heap objects. GCLab can explain why an object survives, predict which objects the next collection will destroy, and find unreachable cycles before freeing them.
 
-## Run the demonstration
+## Five-minute quick start
 
-On Windows, extract the whole project ZIP and double-click **start.bat**. Keep its console open during the demo. The browser opens a local address on an available port. Press Ctrl+C in the console when finished.
+To adapt your own class, start with [Convert my own class to GCLab](playground/convert-my-own-class.md) and its [runnable list template](playground/template_blank.cpp). The [eight self-checking examples and Windows output](results/windows-template-and-examples.txt) cover self-references, deep chains, automatic collection, global roots, weak observers, verification, overlapping cycles and shared children.
 
-The Windows bundle includes the C++ executable. The launcher uses Python 3.8 or newer and only its standard library. Building from source or editing the library requires a C++14 compiler such as g++. On Linux or macOS, run `python3 lab.py` with g++ or clang++ on PATH. The project runs offline, including the benchmarks. The two research links in the field guide open external websites.
+Open a terminal in this folder. The Windows scripts use `g++` on PATH. Each script recompiles the specified source so edits take effect immediately.
 
-| Start from | What you get |
-| --- | --- |
-| `start.bat` or `python lab.py` | Local interactive lab |
-| `python lab.py --build-only` | Compile the native executable if needed |
-| `build\heaplab.exe bench` | Fresh benchmark JSON on Windows |
-| `build\heaplab.exe deep` | Stress test on one million linked objects |
-| `python tests/verify.py` | Compile library API tests and verify both traversal modes against an independent oracle |
-
-For a standalone build, use `g++ -std=c++14 -O2 -Iinclude src/main.cpp -o heaplab`. Supply a graph on standard input to `heaplab trace dfs` or `heaplab trace bfs`. The header is N R E, followed by R root IDs and E pairs of directed endpoints, all whitespace separated. IDs start at 1. For example, `3 1 2 1 1 2 3 3` describes a root at object 1, a link from 1 to 2, and a detached self-cycle on 3.
-
-## A five-minute presentation
-
-1. **Pose the problem.** Open **Heap explorer** with **Detached cycle** selected. “Session is the only object the application holds directly. Starting there, which of these seven objects can the application still reach?” Give the audience time to predict the answer.
-2. **Show the decision.** Click **Step** until Session adds Document and Toolbar to the worklist. Run the remaining steps. The collector keeps Session, Document, Toolbar and Buffer. It reclaims Draft, Undo and Scratch. The two arrows inside the detached cycle could keep reference counts positive, but neither gives the application a path into that cycle.
-3. **Change just one input.** Select Draft, enable **External root**, and run again. The new graph has six survivors. Scratch is the only object reclaimed. Editing creates a fresh native heap from the displayed configuration. During a replay, reclaimed nodes remain visible as dashed outlines so you can explain the result.
-4. **Demonstrate space complexity.** Open **Experiments**, then **Run experiments**. On the 4,095-object binary tree, DFS and BFS retain the same objects. DFS needs 12 pending slots and BFS needs 2,048. Ask the class to explain the BFS result using the size of the last level.
-5. **Demonstrate a trade-off.** Compare threshold factors 2, 4 and 8. Increasing the factor lets the heap accumulate more temporary objects between collections. Point to the measured collection counts and peak object counts before discussing the noisier timings.
-
-### More questions to try live
-
-| Try this | Prediction |
-| --- | --- |
-| Select **Shared child**, then step through the second edge to Texture | The edge is inspected and Texture enters the worklist only once. |
-| Select **No roots** | The worklist stays empty. The sweep still inspects and reclaims all three allocations. |
-| Select **Rooted cycle**, then disable Window's root | All four objects are reclaimed, including the disconnected self-cycle. |
-| Select **Two roots**, then disable Editor's root | Player still keeps Preview and Image reachable. Editor and Temp are reclaimed. |
-| Select **Detached cycle**, choose Session, select Scratch as the target and click **Link** | Scratch survives. Remove that reference to make Scratch collectible again. |
-| Click **Add object** | The new object has no root or incoming reference. Predict the effect of adding a self-link, then an external root. |
-
-The editor allows up to 16 objects so its labels stay readable. Scaling experiments and the deep-chain test use the same library directly on much larger heaps.
-
-## Implementation
-
-| File | Role |
-| --- | --- |
-| `include/heaplab.hpp` | Reusable C++14 library. Owns allocations, registers roots, traces fields, destroys unreachable objects and reports statistics. |
-| `src/main.cpp` | Native graph runner, reference-count comparison, threshold experiments and stress test. |
-| `lab.py` | Builds the executable and connects the browser to the local C++ process. |
-| `web/` | Graph editor, native event replay, worklist display, experiment dashboard and field guide. |
-| `tests/` | Root lifetime, virtual destruction, repeated collection, exception recovery and graph-correctness checks. |
-| `results/` | Machine-readable observations from an actual run. |
-
-Each graph request runs one native collection. The interface replays its recorded events at a human-readable speed. The experiments time collection inside C++ with event recording disabled. Screen animation, process startup, graph construction and HTTP latency are outside the reported collection pauses.
-
-### Use the library in another C++ program
-
-```cpp
-#include "heaplab.hpp"
-#include <cassert>
-
-struct Item : heaplab::Object {
-    heaplab::Member<Item> next;
-    void trace(heaplab::Visitor& visitor) const override {
-        visitor.visit(next);
-    }
-};
-
-int main() {
-    heaplab::Heap heap;
-    auto a = heap.make<Item>();
-    auto b = heap.make<Item>();
-    a->next = heaplab::Member<Item>(b);
-    b->next = heaplab::Member<Item>(a);
-    b.reset();
-    assert(heap.collect().live == 2);
-    a.reset();
-    assert(heap.collect().freed == 2);
-}
+```bat
+test.bat
+run.bat playground\my_code.cpp
+bench.bat
+check.bat tools\unused_sample.cpp
 ```
 
-An intrusive doubly linked list registers and unregisters each external Root in O(1), including copies, moves and out-of-order destruction. Managed objects retain stable addresses when the internal allocation registry grows or compacts. The virtual destructor supports heterogeneous types. Each collection pauses this single-threaded heap while it traces and sweeps.
+In PowerShell, prefix each script name with `.\`. The playground writes `heap.dot` before collection and `collections.csv` after its final sweep. The benchmark prints a table and an ASCII plot, and writes `benchmarks.csv`. Generated files go in the current working directory. The playground and tools need only the C++ standard library.
 
-### Algorithm and correctness
+1. Open [the editable playground](playground/my_code.cpp). Its `Item` class reports each strong outgoing reference in `trace()`.
+2. Follow **Session → Doc → Cache**. Doc and Cache have already lost their external handles. A weak observer lets you ask about Cache without keeping it alive.
+3. Follow **Draft ↔ Undo**. The first dry run finds a path into the cycle through Draft's root. The program then calls `draft.reset()`. The second dry run lists precisely the two IDs saved immediately before the edit. The playground returns an error if its prediction disagrees with the collector.
+4. Try keeping Draft's root. Change the second prediction to an empty vector and rerun. Try removing a single edge, dropping Session, or adding a self-loop. Update your prediction for each change.
+5. Run the experiments and explain why the complete binary tree creates a much larger worklist for BFS. The full original console output is in the [playground transcript](results/windows-playground.txt) and [benchmark transcript](results/windows-bench.txt).
+
+To use another file, keep this project's `include` directory on the compiler's include path. Include `<gclab/gclab.hpp>`, derive managed types publicly and nonvirtually from `gc::GCObject`, and override `void trace(gc::Visitor&) const`. A type with no outgoing fields can leave the trace body empty. See the [one-field example type](examples/item.hpp).
+
+### Build alternatives
+
+```bat
+g++ -std=c++17 -O2 -Iinclude playground\my_code.cpp -o my_code.exe
+my_code.exe
+```
+
+On Linux or WSL, run `make test`, `make run`, `make bench` or `make examples`. To check memory safety with GCC, run `sh tools/sanitize.sh`. This builds and executes the tests, playground, all examples and benchmark with AddressSanitizer and UndefinedBehaviorSanitizer. Leak detection is enabled. Each instrumented program's stdout is saved in `build/sanitizers/`.
+
+```sh
+cmake -S . -B build/cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build/cmake --config Release
+ctest --test-dir build/cmake -C Release --output-on-failure
+```
+
+For MSVC, use a Visual Studio Developer Command Prompt with the C++ workload and a modern C++17 toolset. The CMake target enables the conforming preprocessor for the allocation macros. A direct build command is `cl /std:c++17 /Zc:preprocessor /EHsc /O2 /Iinclude playground\my_code.cpp`. See the validation record below for the toolchains actually exercised.
+
+## API
+
+| Operation | Meaning |
+| --- | --- |
+| `GC_NEW(T, args...)`, `GC_NEW_NAMED("tag", T, args...)` | Construct T and return a registered external root. Both macros capture the source file and line. Constructor arguments are optional. |
+| `gc::gc_new<T>(args...)` | Function form. Uses the compiler's RTTI type name and a generic allocation site. |
+| `gc::gc_ptr<T>` | Strong external handle. Copying adds a root. Moving transfers its position. Destruction or `reset()` removes it in O(1). |
+| `gc::member_ptr<T>` | Strong on-heap reference. Assign from a root and pass the field to `visitor.visit(field)`. A container of fields must visit each element. |
+| `gc::weak_gc_ptr<T>` | Observer constructed from a root. Becomes null before its target's destructor runs. |
+| `gc::configure(minimum, k, automatic)` | Set the collection threshold policy. The minimum must be positive and k at least two. Set automatic to false for manual experiments. |
+| `gc::set_strategy(gc::Strategy::DFS)` or `BFS` | Choose the worklist discipline for subsequent collections. |
+| `gc::collect()` | Mark and sweep. Returns live/freed counts and bytes, peak pending objects, strategy, pause in microseconds and next threshold. |
+| `gc::report_heap()` | Print the object's ID, type, tag, payload bytes, source site, collection age and reachability. |
+| `gc::analyze()` | Dry run. List and return unreachable IDs in allocation order and print garbage cycles. Ages, ownership and collection count stay intact. |
+| `gc::why_alive(handle)` | Explain a shortest strong path from any registered root. Accepts a root, a member, a weak observer or a valid managed pointer. |
+| `gc::report_retention(top)` | Rank root handles by exclusively reachable bytes and show their exclusive object counts. Duplicate handles count as distinct roots. |
+| `gc::report_idle(epochs)` | Print reachable objects with no observed wrapper arrow access for at least this many completed collections. |
+| `gc::report_sites(top)` | Rank allocation sites by total requested bytes and count. Print outstanding-to-freed and survival-event-to-free-event ratios. An object contributes one survival event on each collection it survives. |
+| `gc::totals()` | Current objects and bytes, lifetime peak bytes, cumulative allocated/freed bytes and completed collections. |
+| `gc::export_dot(path)`, `gc::export_csv(path)` | Write the current directed heap graph, coloured by reachability, or the accumulated collection log. File errors raise exceptions. |
+| `gc::verify()`, `gc::set_verify(true)` | Scan inline object storage for possible unreported pointer fields. Return a warning count for an explicit scan, or scan before each collection. |
+| `gc::set_log_level(...)`, `gc::set_color(true)` | Choose `gc::LogLevel::quiet`, `summary`, `verbose` or `trace`. ANSI colour is opt-in. The environment variable `GC_LOG` also sets the initial level. |
+
+Most text reports accept an optional `std::ostream&` as their last argument. Tests use this to check both computed sets and printed explanations. To follow every allocation, mark, scanned field and free in Command Prompt, run `set GC_LOG=trace` before `run.bat playground\my_code.cpp`. In PowerShell, use `$env:GC_LOG = 'trace'`. The automatic exit summary lists outstanding allocations and totals before releasing the remaining heap. Quiet mode suppresses automatic logs and the exit summary. Explicitly requested reports still print.
+
+## Viva explanations
+
+**How does the collector decide what is garbage?** Treat each object as a vertex and each declared member reference as a directed edge. Roots are the application's starting points. Mark each object the first time it enters a worklist. Take one object out, inspect its fields and add any newly discovered targets. When the worklist empties, inspect the allocation list. Every unmarked allocation can be reclaimed. Marking on entry makes a cycle terminate.
+
+**How does `why_alive` find a shortest explanation?** Start a breadth-first search from all roots at once. For each newly reached object, remember which object first led to it. BFS explores paths one edge long before paths two edges long, so a first discovery uses the fewest edges. Follow those remembered parents backwards from Cache and reverse the result to print **Session → Doc → Cache**. Asking through a weak observer matters. Holding Cache in its own root would give the honest, shorter answer **root Cache**. Ties depend on root and field enumeration order.
+
+**Why are Draft and Undo reported together?** First remove reachable objects from consideration. On the remaining graph, iterative Tarjan search assigns a discovery number, keeps unfinished vertices on a stack, and tracks the earliest active discovery each branch can reach. When a vertex closes a strongly connected component, pop that component. Every member can reach every other member. A component of two or more objects contains a cycle. A singleton counts only if it points to itself. A dead object downstream of a cycle can be reclaimed without belonging to the cycle. For groups larger than two, the output lists members rather than inventing a direct arrow between every pair.
+
+**What does retention mean?** For each object, propagate the identity of the first root that reaches it. When a different root reaches the same object, mark its ownership as shared and propagate that change to its descendants. A vertex changes at most twice. Sum only uniquely owned objects and their payload bytes. This answers which objects would lose all root paths if a particular root handle disappeared while the graph otherwise stayed fixed.
+
+## Correctness and complexity
+
+The heap links allocation records intrusively. Roots use a separate intrusive doubly linked list. Both DFS and BFS use an explicit deque. DFS removes the newest pending object, while BFS removes the oldest. The sweep detaches dead records using their existing list links. It clears weak observers, invokes **all** dead-object destructors, then releases their storage in a second pass. Surviving objects keep stable addresses. A mark-phase exception clears partial marks so the application can retry.
+
+**Soundness.** A root provides a path of length zero. Marking a reported target extends an already established path by one edge. Therefore every marked object is reachable.
+
+**Completeness.** If a reachable vertex were unmarked, a shortest path to it would have a first unmarked vertex. Its predecessor is marked, eventually processed, and reports the connecting field. That visit must discover the vertex. Thus the unmarked set is exactly the unreachable set under the reference contract below.
+
+Let R be the number of registered external handles, N all allocated objects, L the number of reachable objects, and E_L the number of field slots inspected on those reachable objects. Repeated and null fields still require inspection.
+
+| Operation | Time | Auxiliary space |
+| --- | --- | --- |
+| Seed and mark | O(R + L + E_L) | O(L) pending pointers |
+| Sweep | O(N) plus weak clearing, destructor and debug-poison work | O(1) extra list storage |
+| Whole ordinary collection | O(R + N + E_L) under bounded cleanup costs | O(L) worklist plus constant summary |
+| Reports using a complete graph snapshot | Expected O(R + N + E), where E includes garbage edges | O(R + N + E) |
+| Tarjan search within the snapshot | O(U + E_U) on U unreachable objects and their scanned edges, plus the outer scan of N objects | O(N) for indices, flags and iterative stacks |
+| Exclusive retention with ranking | Expected O(R + N + E + R log R) | O(R + N + E) |
+
+For unrestricted weak observers, add O(W_dead) to collection time for clearing observers of dead targets. Debug poisoning also costs O(B_dead) for the bytes overwritten. Arbitrarily expensive destructors, verification, formatted tracing and I/O are additional costs. The worklist bound excludes persistent heap metadata, one record per allocation site and the saved log entry per completed collection. Payload statistics use `sizeof(T)`. They exclude wrapper registration records, allocator overhead and secondary buffers owned by objects such as vectors.
+
+**Amortized argument.** Suppose a completed collection leaves L objects. The next automatic threshold is T = max(T_min, kL), k ≥ 2. Collection occurs before the next allocation when the heap already contains T objects. At least T − L ≥ T(1 − 1/k) ≥ T/2 allocations separate these collections. If each object reports at most d slots, R = O(T), and cleanup work is bounded per object, a collection costs at most c(1 + d)T for a suitable constant c. Charging it to those allocations gives O((1 + d)k/(k − 1)) collector work per allocation, or O(1 + d), conventionally O(d) for d ≥ 1. A single allocation can still pause for the full collection. This argument covers automatically triggered collection overhead. Constructors, allocation-site map lookups and repeated manual collections have their own costs.
+
+Larger k gives more room for new allocations and can reduce the number of collections. It can also increase peak managed bytes. The elapsed-time winner depends on the workload and machine. Compare the measured counts, bytes and times in the benchmark output.
+
+## Interpreting the experiments
+
+* **Reference counting.** Each workload allocates independent pairs. The cyclic version adds a strong back-edge. External owners leave scope. Weak observers count survivors in both implementations. The timer covers construction and ownership release, plus one final sweep for GCLab. Counting survivors and breaking the retained shared-pointer cycles happen afterwards.
+* **Scaling.** Build a rooted chain outside the timed interval. Repeat ordinary collections on the unchanged graph and divide the elapsed wall time by the number of collections. These rows report mean microseconds per collection.
+* **Worklist space.** Use both strategies on the same complete binary tree and compare the maximum number of pending pointers. Space counts are independent of timing resolution.
+* **Thresholds.** Keep a set of objects rooted while allocating temporaries. Sample peak managed payload, include the final manual sweep in the collection count, and time the entire workload. The terminal plot places measured peak bytes on the horizontal axis and workload time on the vertical axis.
+* **Clock resolution.** All timing uses the standard monotonic clock. An individual short Windows pause can print `0 us` when it finishes within a timer tick. The batched timing experiment helps measure shorter operations.
+
+## Scope and limitations
+
+GCLab traces a single thread and a single managed heap. Every strong external reference must have a registered root. Every strong member field must appear in its owner's trace method. Trace methods may enumerate fields only. A raw pointer obtained through `get()` needs a rooted path across every possible collection, including one triggered by a later allocation. When its target is reclaimed, the raw pointer dangles. A weak observer safely becomes null. A root placed inside a managed object registers as an external owner and can unintentionally retain a cycle.
+
+Build a managed object before linking it to other newly allocated objects. Managed constructors, trace methods and finalizers may not re-enter the heap to allocate or collect. Destructors release their own resources and must never dereference another managed object. Automatic collection can run between ordinary application allocations. The toolkit gives no collection deadline or hard real-time guarantee.
+
+The optional byte verifier compares aligned pointer-sized words in each managed object's inline representation with current managed addresses and visited field locations. Ordinary integer data can coincide with an address. An omitted field in a vector's external buffer can escape this scan. Treat warnings as leads for inspection. In debug builds, the heap poisons destroyed payloads immediately before releasing storage and guards repeated finalization. A stale raw pointer remains unsafe. Use `-DGCLAB_DEBUG=0` to disable poisoning and `-DGCLAB_TRACK_IDLE=0` to compile out access-epoch tracking. Use identical definitions in every translation unit.
+
+An *idle* report means no observed wrapper `operator->` access for the selected number of collections. Access through a borrowed raw pointer is invisible. An *outstanding* object is still allocated at automatic shutdown reporting time. It may have been deliberately retained, or the last root may simply have left scope after the previous collection. Only the programmer can determine whether that retention is a logical leak.
+
+`check.bat` is a separate **heuristic pre-run check**. It compiles a translation unit with unused-variable, unused-function and unused-parameter diagnostics, prints the diagnostics, counts warning lines and preserves the compiler's exit status. It cannot establish whole-program usage across external entry points, callbacks and other translation units. A parser-based call graph using libclang would be a separate extension. GCLab's runtime only sees registered heap objects and reported fields.
+
+## Existing approaches
+
+* **std::shared_ptr** ties lifetime to a strong owner count. Two mutually owning objects can keep each other's counts positive after external owners leave. The benchmark measures this using weak observers and explicitly breaks the experimental cycles after counting them. A weak back-edge is appropriate when it matches the application's ownership model.
+* **Boehm–Demers–Weiser** provides conservative garbage collection for C and C++. GCLab's explicit roots and fields make the tracing decision explainable for a classroom exercise. [BDWGC repository](https://github.com/bdwgc/bdwgc)
+* **Oilpan / cppgc** knows the heap layout precisely, handles the native stack conservatively, and offers persistent handles for roots outside the stack. Its production implementation supports incremental and concurrent work. GCLab borrows the separation of roots and heap members and uses explicit registration for every external root. [V8's Oilpan article](https://v8.dev/blog/oilpan-library) · [cppgc reference implementation](https://github.com/oilpan-gc/cppgc)
+
+## Project contents
+
+| Location | Contents |
+| --- | --- |
+| [Single header](include/gclab/gclab.hpp) | Collector, pointer types, reporters, verifier and exports |
+| [Playground](playground/my_code.cpp) | Editable program with an exact garbage-set prediction |
+| [Examples](examples) | Detached cycle, shortest path, weak observer, exclusive retention, idle tracking, missing-field verification and shutdown reporting |
+| [Tests](tests/tests.cpp) | Independent integer adjacency-list oracle, lifetime and reporting assertions, deep-chain stress case |
+| [Benchmarks](bench/benchmarks.cpp) | Paired ownership, scaling, worklist and threshold experiments |
+| [Tools](tools) | Intentional compiler-warning sample and sanitizer runner |
+| [Results](results) | Actual transcripts and sample exports from this machine |
+
+## Validation record
+
+I ran the Windows batch scripts on this machine with MinGW GCC 6.3.0. I also built and ran the source in Ubuntu on WSL with GCC 15.2 and Clang 21.1.8. Testing the optimized Clang build exposed stale registration links when vectors relocated pointer handles. The corrected move operation transfers the old handle's exact list position and updates both neighbours. The verification files below come from the corrected build. MSVC compilation remains unverified because this machine has no Visual C++ compiler installation.
+
+Selected lines from the actual Windows runs follow.
 
 ```text
-For each nonempty external root, discover its target.
-To discover a new target, mark it and add it to the worklist.
-While the worklist has entries:
-    Remove the newest entry for DFS or the oldest for BFS.
-    Discover each target reported by that object's trace method.
-For every allocation:
-    Keep marked objects and clear their marks for the next collection.
-    Destroy unmarked objects and remove them from the allocation registry.
+[GC] analyze: 5 objects, 5 reachable, 0 unreachable
+[GC] why_alive Cache#3: root Session#1 -> Doc#2 -> Cache#3
+[GC] analyze: 5 objects, 3 reachable, 2 unreachable
+  UNREACHABLE  Draft#4  20 B  alloc playground\my_code.cpp:24
+  UNREACHABLE  Undo#5  20 B  alloc playground\my_code.cpp:25
+  garbage cycle: Draft#4 <-> Undo#5
+PASS independent BFS oracle: 1000 seeds x DFS/BFS = 2000 exact sets
+PASS 1000000-node chain: DFS/BFS peak 1, 1000000 reclaimed
 ```
 
-**Soundness.** Every mark represents a path from a root. Seeding establishes the claim for paths of length zero. Discovering a child extends an existing path by one declared edge.
+Selected benchmark rows from `bench.bat` are reproduced below. Shorter times in another run are entirely possible. The survivors and worklist counts follow from the graph and traversal order.
 
-**Completeness.** Suppose a reachable object remained unmarked. On a shortest root-to-object path, its first unmarked vertex must have a marked predecessor. Every marked predecessor eventually leaves the worklist and reports that edge, which would mark the vertex. Thus the sweep retains exactly the reachable objects.
+```text
+workload        mode        objects   worklist   peak_bytes   collects   survivors       time_us
+cyclic pairs    shared_ptr    20000          -            -          0       20000       5458.00
+cyclic pairs    GCLab         20000          -            -          1           0      42779.00
+binary tree     DFS            4095         12            -        100        4095        257.10
+binary tree     BFS            4095       2048            -        100        4095        293.10
+threshold       k=2          100256          -         8192        394         256     145025.00
+threshold       k=4          100256          -        16384        133         256     118884.00
+threshold       k=8          100256          -        32768         58         256     147285.00
+```
 
-**Termination.** Marking on discovery inserts each object at most once, including on self-loops and cycles. The finite root list, worklist and allocation registry are each exhausted.
+For this run, raising k from 2 to 8 reduced collections from 394 to 58 and raised peak payload from 8,192 B to 32,768 B. Factor 4 had the lowest measured elapsed time among these three choices. The paired-object rows also show the cost of runtime tracing and instrumentation. Compare timings within the documented workload.
 
-These arguments assume every external owner uses a Root and every strong on-heap field is reported by trace. All edges must stay within a single heap. A raw pointer from get() is a temporary borrow whose target needs a rooted path across any potential collection, including automatic collection before an allocation. Store Member fields inside managed objects. A Root field would register as an external owner. Trace methods must only report fields. Destructors release their own resources and must not dereference other managed objects, allocate in the collecting heap, or resurrect objects. Destruction order among unreachable objects is unspecified.
+The Windows oracle checked the exact dry-run IDs, survivor identities through weak observers, and freed counts. The Clang CMake run passed all nine registered tests. GCC's ASan/UBSan run completed the test suite, playground, seven examples and benchmarks. Valgrind Memcheck reported zero errors and zero bytes still allocated at exit for each of those ten programs. The intentional unused-declaration example produced three compiler warnings. Complete output and exported data follow.
 
-### Time and space analysis
-
-Let N be the number of allocated objects before a collection, R the number of nonempty external handles, L the number of reachable objects, and E_L the number of strong field slots reported while visiting them. Null fields and repeated edges each cost a field inspection.
-
-| Operation | Complexity | Reason |
-| --- | --- | --- |
-| Register or remove one root | O(1) | Relink adjacent handles |
-| Mark | Θ(R + L + E_L), plus fixed setup | Enumerate roots, visit each reachable object once, inspect its fields |
-| Sweep | Θ(N), plus destructor work | Scan and compact the allocation registry once |
-| Whole collection | O(1 + R + N + E_L) | Includes the allocation scan even on a rootless heap |
-| Auxiliary traversal storage | O(L) | One pending pointer per discovered object in the worst case |
-| Replay storage when enabled | O(R + L + E_L + N) | The visualizer records roots, visits, field inspections and sweep decisions |
-
-Bounds assume constant work per reported field and constant-time destruction, or add the actual finalization cost. The heap also stores a mark bit and bookkeeping per object, a registry whose capacity can reflect earlier peaks, and the program's reference fields. A worklist count measures pending pointers. Peak object count measures allocated objects. Neither measures process memory in bytes.
-
-**Automatic threshold.** After a collection that leaves L objects, set T = max(minimum, k × L), with integer k ≥ 2. The next automatic collection runs before an allocation when the registry has T objects. The interval therefore includes T − L ≥ T(1 − 1/k) allocations. If each object reports at most d fields, R = O(T), and destructors have bounded cost, the next collection costs O((1 + d)T). Charging that to the intervening allocations gives O((1 + d)k/(k − 1)) amortized collector work per allocation. An individual allocation can still trigger a whole collection. Frequent manual collections, unbounded duplicate roots or expensive destructors fall outside this amortized claim.
-
-### Observed results
-
-The saved run used Windows, MinGW GCC 6.3.0 and an optimized C++14 build. Timing varies with the machine, allocator and workload. Each chain entry below is the median of five separately built heaps. The million-node stress case is a single run.
-
-| Chain objects | Field inspections | Peak worklist | Collection pause |
-| ---: | ---: | ---: | ---: |
-| 1,000 | 999 | 1 | 7.9 µs |
-| 10,000 | 9,999 | 1 | 97.8 µs |
-| 100,000 | 99,999 | 1 | 1,468.9 µs |
-| 1,000,000 | 999,999 | 1 | 17,093.2 µs |
-
-Each additional chain object adds one field inspection and one sweep check. Exact operation counts expose the linear workload more directly than elapsed-time ratios.
-
-| Growth factor k | Collections | Peak allocated objects | Total time in collection |
-| ---: | ---: | ---: | ---: |
-| 2 | 101 | 512 | 914.7 µs |
-| 4 | 35 | 1,024 | 791.6 µs |
-| 8 | 16 | 2,048 | 810.4 µs |
-
-This workload retains 256 roots while allocating 25,000 temporaries. All counts include one final manual collection. Factor 8 made the fewest collections, while factor 4 recorded the lowest total pause time in this particular run.
-
-The reference-count experiment uses real std::shared_ptr objects and observes them through std::weak_ptr after both external owners leave. Two objects in a strong cycle survive. The same topology in Heaplab leaves zero survivors. The experiment explicitly breaks the shared cycle after measuring it. In application code, a weak edge is appropriate when one direction is genuinely non-owning.
-
-## Research and project scope
-
-**Boehm–Demers–Weiser** implements a conservative collector for C and C++. Its modified mark-sweep algorithm is relevant background for this project. Heaplab chooses explicit root handles, making each initial mark visible in the trace. [Official repository](https://github.com/bdwgc/bdwgc) · [Collector algorithm](https://github.com/bdwgc/bdwgc/blob/master/docs/gcdescr.md)
-
-**Oilpan / cppgc** is a production C++ tracing collector with explicit handles such as Persistent and Member. Its precise heap layout and distinction between root handles and traced fields informed this design. Oilpan also supports conservative stack handling. Heaplab enumerates only its own registered roots. [Official repository](https://github.com/oilpan-gc/cppgc) · [V8 C++ GC documentation](https://chromium.googlesource.com/v8/v8/+/main/include/cppgc/README.md)
-
-Heaplab manages participating objects allocated through Heap::make. Ordinary C++ allocations, unused local variables and unreachable functions are outside its runtime model. Source-level dead-code analysis would need a separate front end and a definition of program entry points. Even a reachable heap object can be idle forever. Reachability answers whether an object can still be accessed through the declared references.
+* [Windows tests](results/windows-tests.txt), [Windows playground](results/windows-playground.txt), [compiler diagnostics](results/compiler-check.txt)
+* [Windows benchmark output and plot](results/windows-bench.txt), [benchmark CSV](results/benchmarks.csv), [collection log](results/collections.csv), [heap graph](results/heap.dot)
+* [Clang CTest](results/clang-ctest.txt), [GCC Make tests](results/gcc-make.txt), [tests with idle tracking and poisoning disabled](results/idle-off.txt)
+* [AddressSanitizer and UndefinedBehaviorSanitizer](results/sanitizers.txt), [Valgrind Memcheck](results/valgrind.txt)

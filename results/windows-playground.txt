@@ -1,0 +1,38 @@
+
+Before dropping Draft's root
+[GC] analyze: 5 objects, 5 reachable, 0 unreachable
+[GC] why_alive Cache#3: root Session#1 -> Doc#2 -> Cache#3
+
+After dropping Draft's root
+[GC] heap
+  id  type  tag  bytes  site  age  state
+  #1  Item  Session  20  playground\my_code.cpp:15  0  ALIVE
+  #2  Item  Doc  20  playground\my_code.cpp:16  0  ALIVE
+  #3  Item  Cache  20  playground\my_code.cpp:17  0  ALIVE
+  #4  Item  Draft  20  playground\my_code.cpp:24  0  UNREACHABLE
+  #5  Item  Undo  20  playground\my_code.cpp:25  0  UNREACHABLE
+[GC] analyze: 5 objects, 3 reachable, 2 unreachable
+  UNREACHABLE  Draft#4  20 B  alloc playground\my_code.cpp:24
+  UNREACHABLE  Undo#5  20 B  alloc playground\my_code.cpp:25
+  garbage cycle: Draft#4 <-> Undo#5
+[GC] retention: exclusive objects and bytes per root handle
+  root[1] Session#1: 3 objects, 60 B
+[GC] collect #1: freed 2 (40 B), live 3 (60 B), pause 0 us, worklist peak 1, DFS, threshold 64
+[GC] idle: reachable, no observed -> access for at least 1 collections
+  IDLE Session#1  1 collections
+  IDLE Doc#2  1 collections
+  IDLE Cache#3  1 collections
+[GC] sites by bytes  allocated  bytes  outstanding:freed  survival-events:free-events
+  playground\my_code.cpp:15  1  20  1:0  1:0
+  playground\my_code.cpp:16  1  20  1:0  1:0
+  playground\my_code.cpp:17  1  20  1:0  1:0
+  playground\my_code.cpp:24  1  20  0:1  0:1
+  playground\my_code.cpp:25  1  20  0:1  0:1
+[GC] sites by count  allocated  bytes  outstanding:freed  survival-events:free-events
+  playground\my_code.cpp:15  1  20  1:0  1:0
+  playground\my_code.cpp:16  1  20  1:0  1:0
+  playground\my_code.cpp:17  1  20  1:0  1:0
+  playground\my_code.cpp:24  1  20  0:1  0:1
+  playground\my_code.cpp:25  1  20  0:1  0:1
+[GC] collect #2: freed 3 (60 B), live 0 (0 B), pause 0 us, worklist peak 0, DFS, threshold 64
+[GC] exit: still allocated 0, allocated 100 B, freed 100 B, peak 100 B, collections 2
