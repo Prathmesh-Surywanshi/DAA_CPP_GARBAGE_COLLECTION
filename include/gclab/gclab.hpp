@@ -102,15 +102,7 @@ struct Hook {
         old.target = nullptr;
         old.prev = old.next = &old;
     }
-    Hook(Hook &&h) noexcept { take_position(h); }
-    Hook &operator=(const Hook &h) noexcept {
-        if (this != &h) {
-            reset();
-            if (h.target)
-                insert(*h.prev, h.target);
-        }
-        return *this;
-    }
+    
     Hook &operator=(Hook &&h) noexcept {
         if (this != &h) {
             reset();
