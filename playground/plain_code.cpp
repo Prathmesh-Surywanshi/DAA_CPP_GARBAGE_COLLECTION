@@ -12,6 +12,7 @@ void finish_edit() {
     Node* a = new Node{3, nullptr};
     Node* b = new Node{4, a};
     a->next = b;
+    
     // Both local owners leave scope. No program root points into this cycle.
 }
 
