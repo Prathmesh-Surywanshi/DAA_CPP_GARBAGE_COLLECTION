@@ -77,7 +77,7 @@ struct Row {
     const char *root = nullptr;
 };
 struct Snapshot {
-    Vec<Row> rows; // Sorted by base address; the containing interval is the predecessor.
+    Vec<Row> rows; // Sorted by base address; the containing interval is the predecessor. and working
     Size containing(Word word) const {
         auto it =
             std::upper_bound(rows.begin(), rows.end(), word, [](Word w, const Row &r) { return w < r.base; });
@@ -448,7 +448,8 @@ inline void why_alive(const void *p) {
 }
 } // namespace gclab
 
-// Strong, non-inline definitions are intentional. This header is the implementation TU.
+// Strong, non-inline definitions are intentional. This header is the implementation TU. 
+
 #define GCLAB_CALLER __builtin_extract_return_addr(__builtin_return_address(0))
 void *operator new(std::size_t n) { return gclab::detail::allocate(n, 0, {}, GCLAB_CALLER); }
 void *operator new[](std::size_t n) { return gclab::detail::allocate(n, 0, {}, GCLAB_CALLER); }
@@ -513,7 +514,7 @@ GCLAB_ALIGNED_DELETE(delete[])
 #undef GCLAB_CALLER
 #define GCLAB_NEW new (::gclab::Site{__FILE__, __LINE__})
 
-// The supplied GNU-linker build intercepts the CRT's entry to main, after static initialization.
+// The supplied GNU-linker build intercepts the CRT's entry to main, after static initialization. and working
 #ifdef GCLAB_WRAP_MAIN
 extern "C" int __real_main(int, char **, char **);
 extern "C" int __wrap_main(int argc, char **argv, char **envp) {
