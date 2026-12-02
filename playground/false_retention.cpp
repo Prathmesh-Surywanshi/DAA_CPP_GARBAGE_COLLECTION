@@ -2,8 +2,10 @@
 #include <cstdint>
 #include <cstdio>
 
+
 std::uintptr_t old_values[4];
 std::size_t id;
+
 void leave_address_as_data() {
     int *p = new int(17);
     id = gclab::allocation_id(p);
@@ -13,6 +15,7 @@ void leave_address_as_data() {
 const char *observed() {
     return gclab::last_status(id) == gclab::Status::reachable ? "reachable" : "UNREACHABLE";
 }
+
 int main() {
     leave_address_as_data();
     gclab::report();
