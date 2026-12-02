@@ -1,4 +1,5 @@
 // Include in exactly ONE translation unit. Global replacement operators have external linkage.
+
 #pragma once
 #if !defined(__GNUC__) || (!defined(__i386__) && !defined(__x86_64__)) ||                                    \
     (!defined(_WIN32) && !defined(__linux__))
@@ -44,6 +45,7 @@ using Size = std::size_t;
 constexpr Size none = std::numeric_limits<Size>::max();
 
 // Every container in this mode uses malloc, including map nodes and graph scratch space.
+
 template <class T> struct PrivateAllocator {
     using value_type = T;
     PrivateAllocator() noexcept = default;
