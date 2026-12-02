@@ -451,7 +451,7 @@ inline void why_alive(const void *p) {
 } // namespace gclab
 
 // Strong, non-inline definitions are intentional. This header is the implementation TU. 
-
+// overload the new operator
 #define GCLAB_CALLER __builtin_extract_return_addr(__builtin_return_address(0))
 void *operator new(std::size_t n) { return gclab::detail::allocate(n, 0, {}, GCLAB_CALLER); }
 void *operator new[](std::size_t n) { return gclab::detail::allocate(n, 0, {}, GCLAB_CALLER); }
@@ -475,6 +475,8 @@ void *operator new(std::size_t n, gclab::Site site) {
 void *operator new[](std::size_t n, gclab::Site site) {
     return gclab::detail::allocate(n, 0, site, GCLAB_CALLER);
 }
+
+// overload the delete operator
 void operator delete(void *p) noexcept { gclab::detail::release(p); }
 void operator delete[](void *p) noexcept { gclab::detail::release(p); }
 void operator delete(void *p, std::size_t) noexcept { gclab::detail::release(p); }
